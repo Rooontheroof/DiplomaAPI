@@ -1,7 +1,9 @@
 import allure
-import pytest
+import requests
+
+from constants import LOGIN_URL
 from helpers import (
-    generate_user_data, register_user, login_user, delete_user
+    login_user, delete_user
 )
 
 
@@ -9,10 +11,8 @@ from helpers import (
 class TestLoginUser:
 
     @allure.title('Вход под существующим пользователем,код 200 и success: true')
-    def test_login_existing_user_success(self):
-        user_data = generate_user_data()
-        reg_response = register_user(user_data)
-        token = reg_response.json().get('accessToken')
+    def test_login_existing_user_success(self, registered_user):
+        reg_response, user_data, token = registered_user
 
         response = login_user(user_data['email'], user_data['password'])
         assert response.status_code == 200
@@ -21,10 +21,8 @@ class TestLoginUser:
         delete_user(token)
 
     @allure.title('Успешный логин возвращает accessToken и refreshToken')
-    def test_login_returns_tokens(self):
-        user_data = generate_user_data()
-        reg_response = register_user(user_data)
-        token = reg_response.json().get('accessToken')
+    def test_login_returns_tokens(self, registered_user):
+        reg_response, user_data, token = registered_user
 
         response = login_user(user_data['email'], user_data['password'])
         body = response.json()
@@ -34,10 +32,8 @@ class TestLoginUser:
         delete_user(token)
 
     @allure.title('Успешный логин возвращает данные пользователя')
-    def test_login_returns_user_data(self):
-        user_data = generate_user_data()
-        reg_response = register_user(user_data)
-        token = reg_response.json().get('accessToken')
+    def test_login_returns_user_data(self, registered_user):
+        reg_response, user_data, token = registered_user
 
         response = login_user(user_data['email'], user_data['password'])
         user = response.json().get('user', {})
@@ -47,10 +43,8 @@ class TestLoginUser:
         delete_user(token)
 
     @allure.title('Вход с неверным паролем,код 401')
-    def test_login_wrong_password_returns_401(self):
-        user_data = generate_user_data()
-        reg_response = register_user(user_data)
-        token = reg_response.json().get('accessToken')
+    def test_login_wrong_password_returns_401(self, registered_user):
+        reg_response, user_data, token = registered_user
 
         response = login_user(user_data['email'], 'wrongpassword')
         assert response.status_code == 401
@@ -69,14 +63,10 @@ class TestLoginUser:
 
     @allure.title('Вход без email, код 401')
     def test_login_without_email_returns_401(self):
-        import requests
-        from helpers import LOGIN_URL
         response = requests.post(LOGIN_URL, json={'password': 'somepassword'})
         assert response.status_code == 401
 
     @allure.title('Вход без password, код 401')
     def test_login_without_password_returns_401(self):
-        import requests
-        from helpers import LOGIN_URL
         response = requests.post(LOGIN_URL, json={'email': 'some@example.com'})
         assert response.status_code == 401
